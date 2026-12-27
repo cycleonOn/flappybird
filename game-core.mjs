@@ -198,8 +198,8 @@ export function updateGame(game, deltaSeconds) {
     game.spawnTimer += PIPE_SPACING / game.speed;
   }
 
-  for (const pipe of game.pipes) {
-    pipe.x -= game.speed * dt;
+  for (let index = 0; index < game.pipes.length; index++) {
+    game.pipes[index].x -= game.speed * dt;
   }
 
   const birdLeft = game.bird.x - 13;
@@ -207,7 +207,8 @@ export function updateGame(game, deltaSeconds) {
   const birdTop = game.bird.y - 11;
   const birdBottom = game.bird.y + 12;
 
-  for (const pipe of game.pipes) {
+  for (let index = 0; index < game.pipes.length; index++) {
+    const pipe = game.pipes[index];
     if (!pipe.passed && pipe.x + PIPE_WIDTH < game.bird.x - 12) {
       pipe.passed = true;
       game.score += 1;
@@ -230,6 +231,10 @@ export function updateGame(game, deltaSeconds) {
     endGame(game, 'ground');
   }
 
-  game.pipes = game.pipes.filter(pipe => pipe.x > -PIPE_WIDTH * 2);
+  for (let index = game.pipes.length - 1; index >= 0; index--) {
+    if (game.pipes[index].x <= -PIPE_WIDTH * 2) {
+      game.pipes.splice(index, 1);
+    }
+  }
   return game;
 }

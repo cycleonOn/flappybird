@@ -76,12 +76,14 @@ let soundEnabled = storage.get('flappy-sound', 'on') !== 'off';
 let theme = storage.get('flappy-theme', 'day') === 'night' ? 'night' : 'day';
 let audioContext;
 let viewScale = 1;
+let backgroundGradient;
 let previousTime = 0;
 let previousStatus = game.status;
 let previousBest = game.best;
 let runStartBest = game.best;
 let showNewRecord = false;
-let lastUiKey = '';
+const birdFrames = [];
+const lastUi = { status: '', score: -1, best: -1, soundEnabled: null, theme: '', showNewRecord: null };
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function prepareAudio() {
@@ -118,6 +120,10 @@ function tone(type, fromFrequency, toFrequency, duration, volume = 0.035, delay 
   gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
   oscillator.connect(gain);
   gain.connect(audio.destination);
+  oscillator.onended = () => {
+    oscillator.disconnect();
+    gain.disconnect();
+  };
   oscillator.start(start);
   oscillator.stop(start + duration + 0.02);
 }
@@ -145,11 +151,21 @@ function handleGameEvent(event) {
 }
 
 function syncUI(force = false) {
-  const uiKey = [game.status, game.score, game.best, soundEnabled, theme, showNewRecord].join(':');
-  if (!force && uiKey === lastUiKey) {
+  const unchanged = game.status === lastUi.status
+    && game.score === lastUi.score
+    && game.best === lastUi.best
+    && soundEnabled === lastUi.soundEnabled
+    && theme === lastUi.theme
+    && showNewRecord === lastUi.showNewRecord;
+  if (!force && unchanged) {
     return;
   }
-  lastUiKey = uiKey;
+  lastUi.status = game.status;
+  lastUi.score = game.score;
+  lastUi.best = game.best;
+  lastUi.soundEnabled = soundEnabled;
+  lastUi.theme = theme;
+  lastUi.showNewRecord = showNewRecord;
   shell.dataset.state = game.status;
   ui.bestValue.textContent = game.best;
   ui.startBest.textContent = game.best;
@@ -169,8 +185,17 @@ function syncUI(force = false) {
   ui.themeButton.setAttribute('aria-label', theme === 'night' ? 'Включить дневной фон' : 'Включить ночной фон');
 }
 
+function saveBest() {
+  if (game.best === previousBest) {
+    return;
+  }
+  storage.set('flappy-best', game.best);
+  previousBest = game.best;
+}
+
 function beginRun() {
   prepareAudio();
+  saveBest();
   restartGame(game);
   runStartBest = game.best;
   showNewRecord = false;
@@ -180,6 +205,7 @@ function beginRun() {
 }
 
 function goToMenu() {
+  saveBest();
   resetGame(game);
   runStartBest = game.best;
   showNewRecord = false;
@@ -278,10 +304,15 @@ window.addEventListener('keydown', event => {
 });
 
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && pauseGame(game)) {
-    syncUI(true);
+  if (document.hidden) {
+    saveBest();
+    if (pauseGame(game)) {
+      syncUI(true);
+    }
   }
 });
+
+window.addEventListener('pagehide', saveBest);
 
 function resizeCanvas() {
   const bounds = shell.getBoundingClientRect();
@@ -294,6 +325,7 @@ function resizeCanvas() {
   }
   viewScale = canvas.height / WORLD_HEIGHT;
   resizeGame(game, canvas.width / viewScale);
+  backgroundGradient = null;
 }
 
 const resizeObserver = new ResizeObserver(resizeCanvas);
@@ -302,10 +334,12 @@ resizeObserver.observe(shell);
 function drawBackground() {
   const background = theme === 'night' ? images.bgNight : images.bgDay;
   context.drawImage(background, 0, 0, game.width, game.groundY + 2);
-  const gradient = context.createLinearGradient(0, 0, 0, game.groundY);
-  gradient.addColorStop(0, 'rgba(12, 25, 48, 0.04)');
-  gradient.addColorStop(1, 'rgba(12, 25, 48, 0.16)');
-  context.fillStyle = gradient;
+  if (!backgroundGradient) {
+    backgroundGradient = context.createLinearGradient(0, 0, 0, game.groundY);
+    backgroundGradient.addColorStop(0, 'rgba(12, 25, 48, 0.04)');
+    backgroundGradient.addColorStop(1, 'rgba(12, 25, 48, 0.16)');
+  }
+  context.fillStyle = backgroundGradient;
   context.fillRect(0, 0, game.width, game.groundY);
 }
 
@@ -361,15 +395,14 @@ function drawGround() {
 }
 
 function drawBird() {
-  const frames = [images.bird0, images.bird1, images.bird2];
   const frameIndex = game.status === 'playing' && game.bird.vy < -30
     ? 1
-    : Math.floor(game.animTime * 9) % frames.length;
+    : Math.floor(game.animTime * 9) % birdFrames.length;
   context.save();
   context.translate(game.bird.x, game.bird.y);
   context.rotate(game.bird.rotation);
   context.drawImage(
-    frames[frameIndex],
+    birdFrames[frameIndex],
     -BIRD_WIDTH / 2,
     -BIRD_HEIGHT / 2,
     BIRD_WIDTH,
@@ -383,8 +416,8 @@ function render() {
   context.imageSmoothingEnabled = false;
   context.clearRect(0, 0, game.width, WORLD_HEIGHT);
   drawBackground();
-  for (const pipe of game.pipes) {
-    drawPipe(pipe);
+  for (let index = 0; index < game.pipes.length; index++) {
+    drawPipe(game.pipes[index]);
   }
   drawGround();
   drawBird();
@@ -398,10 +431,7 @@ function frame(time) {
 
   if (game.status === 'gameover' && previousStatus !== 'gameover') {
     showNewRecord = game.score > runStartBest && game.score > 0;
-  }
-  if (game.best !== previousBest) {
-    storage.set('flappy-best', game.best);
-    previousBest = game.best;
+    saveBest();
   }
   previousStatus = game.status;
   render();
@@ -425,6 +455,7 @@ async function init() {
     for (const [name, image] of loaded) {
       images[name] = image;
     }
+    birdFrames.push(images.bird0, images.bird1, images.bird2);
     resizeCanvas();
     syncUI(true);
     render();

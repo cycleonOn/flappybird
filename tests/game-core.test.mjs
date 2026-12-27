@@ -154,3 +154,24 @@ test('ceiling clamps the bird instead of killing it', () => {
   assert.equal(game.bird.y, BIRD_HEIGHT / 2);
   assert.equal(game.bird.vy, 0);
 });
+
+test('regular updates keep the existing pipe collection', () => {
+  const game = playingGame();
+  game.pipes.push({ x: 300, gapY: 280, gapHeight: 176, passed: false });
+  const pipes = game.pipes;
+  updateGame(game, 0.05);
+  assert.equal(game.pipes, pipes);
+});
+
+test('offscreen pipes are removed without replacing the collection', () => {
+  const game = playingGame();
+  game.pipes.push(
+    { x: -PIPE_WIDTH * 2 - 1, gapY: 280, gapHeight: 176, passed: false },
+    { x: 300, gapY: 280, gapHeight: 176, passed: false }
+  );
+  const pipes = game.pipes;
+  updateGame(game, 0.05);
+  assert.equal(game.pipes, pipes);
+  assert.equal(game.pipes.length, 1);
+  assert.equal(game.pipes[0].x, 300 - game.speed * 0.05);
+});
