@@ -1,0 +1,56 @@
+plugins {
+    id 'com.android.application'
+}
+
+def generatedAssetsDir = file("$buildDir/generated/web-assets")
+
+android {
+    namespace 'com.cycleonon.flappybird'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.cycleonon.flappybird'
+        minSdk 23
+        targetSdk 35
+        versionCode 4
+        versionName '1.0.3'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        main {
+            assets.srcDir(generatedAssetsDir)
+        }
+    }
+}
+
+tasks.register('syncWebAssets', Copy) {
+    doFirst {
+        project.delete(generatedAssetsDir)
+    }
+    from(rootDir.parentFile) {
+        include 'index.html'
+        include 'styles.css'
+        include 'game.js'
+        include 'game-core.mjs'
+        include 'manifest.webmanifest'
+        include 'service-worker.js'
+        include 'assets/images/**'
+        include 'assets/icons/**'
+        include 'assets/ATTRIBUTION.md'
+        include 'assets/LICENSE-CC0.txt'
+    }
+    into new File(generatedAssetsDir, 'www')
+}
+
+tasks.named('preBuild') {
+    dependsOn('syncWebAssets')
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+}
