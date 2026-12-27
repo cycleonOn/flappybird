@@ -1,4 +1,4 @@
-const CACHE_NAME = 'flappy-bird-v1';
+const CACHE_NAME = 'flappy-bird-v2';
 const APP_ASSETS = [
   './',
   './index.html',
