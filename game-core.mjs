@@ -231,10 +231,8 @@ export function updateGame(game, deltaSeconds) {
     endGame(game, 'ground');
   }
 
-  for (let index = game.pipes.length - 1; index >= 0; index--) {
-    if (game.pipes[index].x <= -PIPE_WIDTH * 2) {
-      game.pipes.splice(index, 1);
-    }
+  while (game.pipes.length > 0 && game.pipes[0].x <= -PIPE_WIDTH * 2) {
+    game.pipes.shift();
   }
   return game;
 }

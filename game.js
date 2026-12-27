@@ -77,6 +77,7 @@ let theme = storage.get('flappy-theme', 'day') === 'night' ? 'night' : 'day';
 let audioContext;
 let viewScale = 1;
 let backgroundGradient;
+let scorePopFrame = 0;
 let previousTime = 0;
 let previousStatus = game.status;
 let previousBest = game.best;
@@ -141,9 +142,11 @@ function handleGameEvent(event) {
   } else if (event === 'score') {
     tone('sine', 720, 980, 0.12, 0.045);
     tone('sine', 980, 1240, 0.1, 0.03, 0.08);
+    cancelAnimationFrame(scorePopFrame);
     ui.scoreBoard.classList.remove('pop');
-    void ui.scoreBoard.offsetWidth;
-    ui.scoreBoard.classList.add('pop');
+    scorePopFrame = requestAnimationFrame(() => {
+      ui.scoreBoard.classList.add('pop');
+    });
   } else if (event === 'hit') {
     tone('sawtooth', 150, 65, 0.22, 0.05);
     vibrate(reducedMotion ? 35 : [35, 35, 55]);
@@ -413,7 +416,7 @@ function drawBird() {
 
 function render() {
   context.setTransform(viewScale, 0, 0, viewScale, 0, 0);
-  context.imageSmoothingEnabled = false;
+  context.imageSmoothingEnabled = true;
   context.clearRect(0, 0, game.width, WORLD_HEIGHT);
   drawBackground();
   for (let index = 0; index < game.pipes.length; index++) {
