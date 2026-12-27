@@ -15,7 +15,7 @@ import {
 } from './game-core.mjs';
 
 const canvas = document.querySelector('#gameCanvas');
-const context = canvas.getContext('2d', { alpha: false });
+const context = canvas.getContext('2d', { alpha: false, desynchronized: true });
 const shell = document.querySelector('#gameShell');
 const ui = {
   bestValue: document.querySelector('#bestValue'),
