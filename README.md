@@ -46,4 +46,25 @@ npm test
 
 ## Android
 
-Эта же статическая версия может быть упакована в Android WebView. APK будет добавлен после одобрения веб-версии.
+Готовый установочный файл: [`dist/FlappyBird-debug.apk`](dist/FlappyBird-debug.apk).
+
+- пакет: `com.cycleonon.flappybird`;
+- Android 6.0 и новее (API 23+);
+- игра и все ассеты находятся внутри APK, интернет не требуется;
+- единственное разрешение — вибрация;
+- debug-подпись для ручной установки, не для публикации в Play Store.
+
+Для установки скачай APK на телефон, разреши установку из этого источника в настройках Android и открой скачанный файл.
+
+### Пересборка
+
+Нужны JDK 17+ и Android SDK 35:
+
+```bash
+export ANDROID_HOME=/path/to/android-sdk
+cd android
+./gradlew assembleDebug
+cp app/build/outputs/apk/debug/app-debug.apk ../dist/FlappyBird-debug.apk
+```
+
+Gradle перед сборкой автоматически копирует актуальную веб-версию во внутренние ассеты приложения.
